@@ -186,11 +186,11 @@ def _norm(name):
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
-def aspect_defs(category_id):
+def aspect_defs(category_id, any_age=False):
     """eBay's aspect list for a category, or the built-in fallback."""
     if category_id and ebay.has_app_keys():
         try:
-            return ebay.category_aspects(category_id)
+            return ebay.category_aspects(category_id, any_age)
         except ebay.EbayError:
             pass
     fallback = catalog.FALLBACK_ASPECTS.get(str(category_id or ""), {})
@@ -241,8 +241,8 @@ def resolve_aspects(category_id, ai_aspects):
     return out, missing
 
 
-def missing_aspects(item):
-    return [d["name"] for d in aspect_defs(item.get("category_id")) if d["required"] and not (item.get("aspects") or {}).get(d["name"])]
+def missing_aspects(item, any_age=False):
+    return [d["name"] for d in aspect_defs(item.get("category_id"), any_age) if d["required"] and not (item.get("aspects") or {}).get(d["name"])]
 
 
 def _fill_missing_aspects(category_id, data, aspects, missing):
@@ -296,7 +296,7 @@ def price_item(item_id, query=None, overwrite=False, fill_empty=True):
 
 # ------------------------------------------------------------------ readiness
 
-def issues(item):
+def issues(item, any_age=False):
     out = []
     title = (item.get("title") or "").strip()
     if not title:
@@ -312,7 +312,7 @@ def issues(item):
     if not item.get("images"):
         out.append("no photos")
     if str(item.get("category_id") or "").isdigit():
-        for name in missing_aspects(item):
+        for name in missing_aspects(item, any_age):
             out.append(f"needs {name}")
     return out
 
