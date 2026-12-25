@@ -163,10 +163,10 @@ def _call(method, path, token, body=None, params=None, ok=(200, 201, 204)):
 
 # ------------------------------------------------------------------ cache
 
-def _cached(key, fetch):
+def _cached(key, fetch, any_age=False):
     conn = get_db()
     row = conn.execute("SELECT data, fetched_at FROM ebay_cache WHERE key = ?", (key,)).fetchone()
-    if row and row["fetched_at"] + CACHE_TTL > time.time():
+    if row and (any_age or row["fetched_at"] + CACHE_TTL > time.time()):
         conn.close()
         return json.loads(row["data"])
     data = fetch()
@@ -193,8 +193,9 @@ def suggest_categories(query):
     return _cached(f"suggest:{query.lower().strip()}", fetch)
 
 
-def category_aspects(category_id):
-    """-> [{name, required, recommended, mode, multi, values[]}] required first."""
+def category_aspects(category_id, any_age=False):
+    """-> [{name, required, recommended, mode, multi, values[]}] required first.
+    any_age: list pages take the saved rules however old, instead of one eBay call per category."""
     def fetch():
         data = _call("GET", f"/commerce/taxonomy/v1/category_tree/{CATEGORY_TREE}/get_item_aspects_for_category",
                      app_token(), params={"category_id": category_id})
@@ -211,7 +212,7 @@ def category_aspects(category_id):
             })
         out.sort(key=lambda a: (not a["required"], not a["recommended"]))
         return out
-    return _cached(f"aspects:{category_id}", fetch)
+    return _cached(f"aspects:{category_id}", fetch, any_age)
 
 
 def category_conditions(category_id):

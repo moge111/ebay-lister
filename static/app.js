@@ -346,7 +346,7 @@ function BatchView({ id }) {
           : html`<button class=${needId.length ? "" : "primary"} onClick=${async () => {
               const r = await api("POST", "/api/items/bulk", { ids: ready.map((i) => i.id), action: "csv" });
               if (r.count) window.location = `/api/exports/${r.file}`;
-              app.toast(`CSV with ${r.count} items saved to output/${r.file}`); app.refresh();
+              app.toast(`CSV with ${r.count} items saved to output/${r.file}${r.skipped.length ? `, ${r.skipped.length} skipped (not ready)` : ""}`, !!r.skipped.length); app.refresh();
             }}>Export ${ready.length} ready as CSV</button>` : null}
       </div>
       ${itemSel.length ? html`

@@ -23,12 +23,12 @@ def _bad(msg, code=400):
     return jsonify({"error": msg}), code
 
 
-def _item_json(item, with_issues=True):
+def _item_json(item, with_issues=True, any_age=False):
     item["kind"] = item_kind(item)
     if not item.get("category_name") and str(item.get("category_id") or "") in catalog.BY_ID:
         item["category_name"] = catalog.BY_ID[str(item["category_id"])][1]
     if with_issues:
-        item["issues"] = listing.issues(item)
+        item["issues"] = listing.issues(item, any_age)
     return item
 
 
@@ -138,7 +138,7 @@ def api_batch(batch_id):
         conn.close()
         return _bad("no such batch", 404)
     loose = photos.ungrouped(conn, batch_id)
-    items = [_item_json(i) for i in get_items(conn, "batch_id = ?", (batch_id,))]
+    items = [_item_json(i, any_age=True) for i in get_items(conn, "batch_id = ?", (batch_id,))]
     conn.close()
     items.sort(key=lambda i: i["id"])
     return jsonify({"batch": dict(batch), "loose": loose, "items": items})
@@ -267,7 +267,7 @@ def api_items():
         where.append("status = ?")
         params.append(request.args["status"])
     conn = get_db()
-    items = [_item_json(i) for i in get_items(conn, " AND ".join(where), params)]
+    items = [_item_json(i, any_age=True) for i in get_items(conn, " AND ".join(where), params)]
     conn.close()
     return jsonify({"items": items})
 
